@@ -237,9 +237,14 @@
       box-shadow: 0 0 1px rgba(0,0,0,.04);
     }
 
-    .input-shell.has-value { border-color: #176f25; box-shadow: 0 0 0 1px #176f25; }\n\n    .input-shell:focus-within {
-      border-color: #176f25;
-      box-shadow: 0 0 0 1px #176f25;
+    .input-shell:focus-within {
+      border-color: #239b36;
+      box-shadow: 0 0 0 1px #239b36;
+    }
+
+    .input-shell.has-value {
+      border-color: #239b36;
+      box-shadow: 0 0 0 1px #239b36;
     }
 
     .input-shell input {
@@ -572,7 +577,13 @@
   </main>
 
   <script>
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Supabase is optional for local UI/receipt testing; recipient lookup activates
+    // automatically when valid project credentials are configured.
+    const supabaseReady = typeof window.supabase !== "undefined" &&
+      typeof SUPABASE_URL === "string" && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) &&
+      typeof SUPABASE_ANON_KEY === "string" && SUPABASE_ANON_KEY.length > 20 &&
+      !SUPABASE_ANON_KEY.includes("PASTE_");
+    const db = supabaseReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
     const phoneInput = document.getElementById("phoneNumber");
     const amountInput = document.getElementById("amount");
     const phoneMessage = document.getElementById("phoneMessage");
@@ -582,90 +593,75 @@
     let lookupRequest = 0;
 
     const methodCards = document.querySelectorAll(".method-card");
-    methodCards.forEach((card) => {
-      card.addEventListener("click", () => {
-        methodCards.forEach((item) => {
-          item.classList.remove("selected");
-          item.setAttribute("aria-pressed", "false");
-          const corner = item.querySelector(".selected-corner");
-          if (corner) corner.remove();
-        });
-        card.classList.add("selected");
-        card.setAttribute("aria-pressed", "true");
-        if (!card.querySelector(".selected-corner")) {
-          const corner = document.createElement("span");
-          corner.className = "selected-corner";
-          corner.setAttribute("aria-hidden", "true");
-          card.appendChild(corner);
-        }
+    methodCards.forEach(card => card.addEventListener("click", () => {
+      methodCards.forEach(item => {
+        item.classList.remove("selected"); item.setAttribute("aria-pressed", "false");
+        item.querySelector(".selected-corner")?.remove();
       });
-    });
+      card.classList.add("selected"); card.setAttribute("aria-pressed", "true");
+      if (!card.querySelector(".selected-corner")) {
+        const corner = document.createElement("span"); corner.className = "selected-corner";
+        corner.setAttribute("aria-hidden", "true"); card.appendChild(corner);
+      }
+    }));
 
-    function validatePhoneFormat(value) {
-      if (!value) return "";
-      if (!/^0[17]/.test(value)) return "Incorrect phone number format. Use a number starting with 07 or 01.";
-      if (!/^0[17]\d{0,8}$/.test(value)) return "Incorrect phone number format.";
-      if (value.length > 10) return "Incorrect phone number. Enter 10 digits only.";
-      if (value.length < 10) return "Enter the complete 10-digit phone number.";
-      return "";
-    }
+    function phoneIsValid(value) { return /^0[17]\d{8}$/.test(value); }
     function updateContinue() {
-      continueButton.disabled = !(Number(amountInput.value) > 0 && Number.isFinite(Number(amountInput.value)));
-      continueButton.style.background = continueButton.disabled ? "#e1e1e1" : "#176f25";
+      const phoneValid = phoneIsValid(phoneInput.value.trim());
+      const amount = Number(amountInput.value);
+      const amountValid = amountInput.value.trim() !== "" && Number.isFinite(amount) && amount > 0;
+      continueButton.disabled = !(phoneValid && amountValid);
+      continueButton.style.backgroundColor = continueButton.disabled ? "#deddec" : "#239b36";
       continueButton.style.color = continueButton.disabled ? "#777783" : "#fff";
+      phoneInput.closest(".input-shell").classList.toggle("has-value", phoneValid);
+      amountInput.closest(".input-shell").classList.toggle("has-value", amountValid);
     }
     async function lookupPhone() {
       const requestId = ++lookupRequest;
       const phone = phoneInput.value.trim();
-      matchedRecipient = null;
-      recipientName.textContent = "";
-      const formatError = validatePhoneFormat(phone);
-      if (formatError) {
-        phoneMessage.textContent = formatError;
-        updateContinue();
-        return;
+      matchedRecipient = null; recipientName.textContent = "";
+      if (!phoneIsValid(phone)) { updateContinue(); return; }
+      if (!db) {
+        phoneMessage.textContent = "Recipient lookup needs your Supabase project URL and public key.";
+        phoneMessage.style.color = "#858585";
+        updateContinue(); return;
       }
+      phoneMessage.style.color = "#858585";
       phoneMessage.textContent = "Checking number…";
-      const { data, error } = await supabase.rpc("lookup_recipient", { phone_number: phone });
-      if (requestId !== lookupRequest) return;
-      if (error) {
-        phoneMessage.textContent = "Unable to verify this number. Please try again.";
-      } else if (data && data.length) {
-        matchedRecipient = { phone, name: data[0].recipient_name };
-        recipientName.textContent = data[0].recipient_name;
-        phoneMessage.textContent = "";
-      } else {
-        phoneMessage.textContent = "Incorrect phone number. No matching name found.";
-      }
+      try {
+        const { data, error } = await db.rpc("lookup_recipient", { phone_number: phone });
+        if (requestId !== lookupRequest) return;
+        if (error) { phoneMessage.textContent = "Could not verify recipient. Check Supabase setup."; }
+        else if (data && data.length) {
+          matchedRecipient = { phone, name: data[0].recipient_name };
+          recipientName.textContent = data[0].recipient_name || "";
+          phoneMessage.textContent = "";
+        } else { phoneMessage.textContent = "No saved recipient matches this number."; }
+      } catch (err) { if (requestId === lookupRequest) phoneMessage.textContent = "Recipient lookup unavailable."; }
       updateContinue();
     }
     phoneInput.addEventListener("input", () => {
-      phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 11);
-      matchedRecipient = null;
-      recipientName.textContent = "";
-      phoneMessage.textContent = validatePhoneFormat(phoneInput.value);
+      phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
+      matchedRecipient = null; recipientName.textContent = "";
+      phoneMessage.style.color = "#c62828";
+      phoneMessage.textContent = phoneInput.value && !phoneIsValid(phoneInput.value)
+        ? (phoneInput.value.length < 10 ? "Enter the complete 10-digit phone number." : "Use a number starting with 07 or 01.") : "";
       updateContinue();
-      if (phoneInput.value.length === 10 && !phoneMessage.textContent) lookupPhone();
+      if (phoneIsValid(phoneInput.value)) lookupPhone();
     });
     phoneInput.addEventListener("blur", lookupPhone);
-    amountInput.addEventListener("input", () => {
-      const value = Number(amountInput.value);
-      const valid = amountInput.value.trim() !== "" && Number.isFinite(value) && value > 0;
-      amountInput.closest(".input-shell").classList.toggle("has-value", valid);
-      updateContinue();
-    });
-    document.querySelector(".payment-form").addEventListener("submit", e => e.preventDefault());
+    amountInput.addEventListener("input", updateContinue);
+    document.querySelector(".payment-form").addEventListener("submit", event => event.preventDefault());
     continueButton.addEventListener("click", () => {
+      updateContinue();
       if (continueButton.disabled) return;
       const payload = {
-        phone: matchedRecipient?.phone || phoneInput.value.trim() || "Not provided",
+        phone: phoneInput.value.trim(),
         name: matchedRecipient?.name || "Recipient",
-        amount: Number(amountInput.value),
-        currency: "Ksh",
-        createdAt: new Date().toISOString()
+        amount: Number(amountInput.value), currency: "Ksh", createdAt: new Date().toISOString()
       };
       sessionStorage.setItem("demoReceipt", JSON.stringify(payload));
-      window.location.href = "receipt.html";
+      window.location.assign(new URL("receipt.html", window.location.href).href);
     });
     updateContinue();
   </script>

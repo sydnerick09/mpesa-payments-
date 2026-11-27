@@ -15,3 +15,11 @@ IMPORTANT: This ZIP cannot contain your admin password because you have not supp
 This is a demo receipt simulator only; it does not initiate or verify real M-PESA payments.
 
 See README.md for details.
+
+
+IMPORTANT CONFIGURATION
+1) This is a static HTML demo. Open supabase-config.js and replace SUPABASE_URL and SUPABASE_ANON_KEY with your Supabase Project URL and anon/publishable public key.
+2) Do not place a service_role/secret key in browser code or commit it to GitHub.
+3) Run supabase.sql in Supabase SQL Editor. Create an admin user in Authentication > Users, then insert that user's UUID into public.admin_users as shown at the bottom of the SQL.
+4) The admin route is /mpesa.admin and vercel.json rewrites it to admin.html. Deploy the project root containing index.html, admin.html, receipt.html, supabase-config.js, and vercel.json.
+5) This app is a visual demo only; it does not initiate, send, or verify M-PESA payments. Its receipt is clearly labeled demo and is not proof of payment.

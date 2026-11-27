@@ -11,7 +11,21 @@ const $=id=>document.getElementById(id); let editingId=null;
 function msg(t,ok=false){$('message').textContent=t;$('message').className=ok?'ok':'msg'}
 async function refresh(){const {data,error}=await db.from('recipients').select('id,phone,recipient_name').order('phone');if(error){msg(error.message);return}
 $('list').innerHTML='';data.forEach(r=>{const row=document.createElement('div');row.className='row';const label=document.createElement('span');label.textContent=r.phone+' — '+r.recipient_name;const actions=document.createElement('span');const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{editingId=r.id;$('phone').value=r.phone;$('name').value=r.recipient_name;$('saveBtn').textContent='Update recipient';$('cancelEdit').classList.remove('hidden')};const del=document.createElement('button');del.textContent='Delete';del.onclick=async()=>{if(!confirm('Delete '+r.phone+'?'))return;const {error}=await db.from('recipients').delete().eq('id',r.id);if(error)msg(error.message);else{msg('Recipient deleted.',true);refresh()}};actions.append(edit,del);row.append(label,actions);$('list').append(row)})}
-async function state(){const {data:{session}}=await db.auth.getSession();$('login').classList.toggle('hidden',!!session);$('manager').classList.toggle('hidden',!session);if(session)refresh()}
+async function state(){
+ const {data:{session}}=await db.auth.getSession();
+ $('login').classList.toggle('hidden',!!session);
+ $('manager').classList.add('hidden');
+ if(!session) return;
+ const {data:admin,error}=await db.from('admin_users').select('user_id').eq('user_id',session.user.id).maybeSingle();
+ if(error || !admin){
+   await db.auth.signOut();
+   $('login').classList.remove('hidden');
+   alert('This account is not authorized as an admin. Add its Auth user UUID to public.admin_users using the SQL setup.');
+   return;
+ }
+ $('manager').classList.remove('hidden');
+ await refresh();
+}
 $('loginForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)alert(error.message);else state()};
 $('recipientForm').onsubmit=async e=>{e.preventDefault();const phone=$('phone').value.trim(),name=$('name').value.trim();if(!/^0[17]\d{8}$/.test(phone)){msg('Phone must be exactly 10 digits and start with 07 or 01.');return}if(!name){msg('Enter a recipient name.');return}let q=editingId?db.from('recipients').update({phone,recipient_name:name,updated_at:new Date().toISOString()}).eq('id',editingId):db.from('recipients').insert({phone,recipient_name:name});const {error}=await q;if(error)msg(error.message);else{msg('Saved.',true);reset();refresh()}};
 function reset(){editingId=null;$('recipientForm').reset();$('saveBtn').textContent='Save recipient';$('cancelEdit').classList.add('hidden')}
