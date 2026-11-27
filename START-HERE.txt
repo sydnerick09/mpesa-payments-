@@ -1,0 +1,17 @@
+GWENO M-PESA DEMO — DEPLOYMENT CHECKLIST
+
+Your deployment domain: https://rrrrrkkdk.vercel.app/
+Admin panel URL: https://rrrrrkkdk.vercel.app/mpesa.admin
+
+IMPORTANT: This ZIP cannot contain your admin password because you have not supplied one and passwords must not be embedded in public website code. Configure it in Supabase as follows:
+
+1. In Supabase, open Authentication > Users and create an admin user with the email/password you choose.
+2. Copy that user's UUID. In SQL Editor, run the final INSERT statement in supabase.sql after replacing PASTE-AUTH-USER-UUID-HERE with the UUID.
+3. In Project Settings > API, copy your Project URL and anon/public (publishable) key. Replace the two placeholders in supabase-config.js. Never put a service_role/secret key in this browser app.
+4. Run all of supabase.sql in SQL Editor (skip the final INSERT until the user is created and UUID is known).
+5. Deploy the contents of this folder to the Vercel project connected to rrrrrkkdk.vercel.app. The included vercel.json maps /mpesa.admin to admin.html.
+6. Visit the admin URL above and sign in using the email/password you created in Supabase.
+
+This is a demo receipt simulator only; it does not initiate or verify real M-PESA payments.
+
+See README.md for details.

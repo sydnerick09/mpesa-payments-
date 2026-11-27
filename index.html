@@ -14,8 +14,8 @@
     * { box-sizing: border-box; }
 
     :root {
-      --mpesa-green: #35a83b;
-      --mpesa-green-dark: #239b36;
+      --mpesa-green: #218a2e;
+      --mpesa-green-dark: #176f25;
       --text: #292929;
       --muted: #858585;
       --border: #d8dddd;
@@ -211,16 +211,16 @@
        Form labels and input fields
     ------------------------------ */
     .payment-form {
-      margin-top: 26px;
+      margin-top: 12px;
     }
 
     .field-group {
-      margin: 0 0 23px;
+      margin: 0 0 15px;
     }
 
     .field-label {
       display: block;
-      margin: 0 0 12px;
+      margin: 0 0 8px;
       color: #555;
       font-size: 14px;
       font-weight: 400;
@@ -237,9 +237,9 @@
       box-shadow: 0 0 1px rgba(0,0,0,.04);
     }
 
-    .input-shell:focus-within {
-      border-color: #8ebf98;
-      box-shadow: 0 0 0 2px rgba(53,168,59,.08);
+    .input-shell.has-value { border-color: #176f25; box-shadow: 0 0 0 1px #176f25; }\n\n    .input-shell:focus-within {
+      border-color: #176f25;
+      box-shadow: 0 0 0 1px #176f25;
     }
 
     .input-shell input {
@@ -418,10 +418,11 @@
     .continue-button {
       width: 100%;
       height: 62px;
-      margin-top: 28px;
+      margin-top: 12px;
+      transform: translateY(-4px);
       border: 0;
       border-radius: 9px;
-      background: #deddec;
+      background: #e1e1e1;
       color: #777783;
       font-size: 16px;
       font-weight: 400;
@@ -609,8 +610,8 @@
       return "";
     }
     function updateContinue() {
-      continueButton.disabled = !(matchedRecipient && Number(amountInput.value) > 0 && Number.isFinite(Number(amountInput.value)));
-      continueButton.style.background = continueButton.disabled ? "#deddec" : "#35a83b";
+      continueButton.disabled = !(Number(amountInput.value) > 0 && Number.isFinite(Number(amountInput.value)));
+      continueButton.style.background = continueButton.disabled ? "#e1e1e1" : "#176f25";
       continueButton.style.color = continueButton.disabled ? "#777783" : "#fff";
     }
     async function lookupPhone() {
@@ -647,13 +648,18 @@
       if (phoneInput.value.length === 10 && !phoneMessage.textContent) lookupPhone();
     });
     phoneInput.addEventListener("blur", lookupPhone);
-    amountInput.addEventListener("input", updateContinue);
+    amountInput.addEventListener("input", () => {
+      const value = Number(amountInput.value);
+      const valid = amountInput.value.trim() !== "" && Number.isFinite(value) && value > 0;
+      amountInput.closest(".input-shell").classList.toggle("has-value", valid);
+      updateContinue();
+    });
     document.querySelector(".payment-form").addEventListener("submit", e => e.preventDefault());
     continueButton.addEventListener("click", () => {
-      if (!matchedRecipient || continueButton.disabled) return;
+      if (continueButton.disabled) return;
       const payload = {
-        phone: matchedRecipient.phone,
-        name: matchedRecipient.name,
+        phone: matchedRecipient?.phone || phoneInput.value.trim() || "Not provided",
+        name: matchedRecipient?.name || "Recipient",
         amount: Number(amountInput.value),
         currency: "Ksh",
         createdAt: new Date().toISOString()

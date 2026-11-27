@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recipient Directory Admin</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GWENO M-PESA Admin Panel</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script>
 <style>body{font:16px Arial,sans-serif;max-width:760px;margin:30px auto;padding:0 16px;color:#222}input,button{font:inherit;padding:10px;margin:5px 0}input{width:100%;box-sizing:border-box}button{cursor:pointer}section{border:1px solid #ddd;border-radius:8px;padding:16px;margin:16px 0}.hidden{display:none}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;padding:8px 0}.msg{color:#b3261e}.ok{color:#16803c}</style></head>
-<body><h1>Recipient Directory Admin</h1><p>Sign in with the admin account you created in Supabase Authentication.</p>
+<body><h1>GWENO M-PESA Admin Panel</h1><p>Admin access: sign in with the admin email and password configured in Supabase Authentication. The password is not stored in this website code.</p>
 <section id="login"><h2>Admin login</h2><form id="loginForm"><input id="email" type="email" placeholder="Admin email" required><input id="password" type="password" placeholder="Password" required><button>Sign in</button></form></section>
 <section id="manager" class="hidden"><h2>Add or update recipient</h2><form id="recipientForm"><input id="phone" placeholder="Phone number (07… or 01…)" inputmode="numeric" maxlength="10" required><input id="name" placeholder="Recipient name" maxlength="120" required><button id="saveBtn">Save recipient</button><button type="button" id="cancelEdit" class="hidden">Cancel edit</button></form><p id="message" aria-live="polite"></p><h2>Saved recipients</h2><div id="list"></div><button id="logout" type="button">Sign out</button></section>
 <script>
